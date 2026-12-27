@@ -8,15 +8,43 @@ _TODO_
 
 ## How to run
 
-Requires Docker. Kafka runs from `docker-compose.yml`. Apps on the host connect to `localhost:9092`, containers on the compose network to `kafka:29092`. Postgres is not part of the compose file.
+Requires Docker. `docker-compose.yml` runs Kafka and Postgres.
+
+First time only, create your `.env` and replace every `change-me`:
 
 ```sh
-docker compose up -d      # start Kafka
-docker compose logs -f kafka
-docker compose down       # stop it (topics and messages are deleted)
+cp -n .env.example .env
 ```
 
-Smoke test (uses the container listener):
+```sh
+docker compose up -d --wait   # start
+docker compose logs -f        # follow logs
+docker compose down           # stop; data is kept
+docker compose down -v        # stop and DELETE all Kafka and Postgres data
+```
+
+| Service | From apps on the host | From containers |
+|---|---|---|
+| Kafka | `localhost:9092` | `kafka:29092` |
+| Postgres | `localhost:5434` | `postgres:5432` |
+
+Postgres has one database per service, each with a user of the same name. A user cannot connect to the other two databases.
+
+| Database and user | Password variable in `.env` |
+|---|---|
+| `reservation` | `RESERVATION_DB_PASSWORD` |
+| `orders` | `ORDERS_DB_PASSWORD` |
+| `payment` | `PAYMENT_DB_PASSWORD` |
+
+The script in `db/init/` and the passwords in `.env` are applied only when the Postgres volume is empty. To apply changes, run `docker compose down -v` (deletes all data) and start again.
+
+Open a database shell (no password is asked inside the container):
+
+```sh
+docker compose exec postgres psql -U reservation -d reservation
+```
+
+Kafka smoke test (uses the container listener):
 
 ```sh
 docker compose exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --create --if-not-exists --topic smoke-test
