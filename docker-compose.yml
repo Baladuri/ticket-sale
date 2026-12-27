@@ -26,10 +26,26 @@ services:
       KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
 
+      # Topics are created by kafka-init below; a misspelled topic name fails instead of creating one
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+
       # Keep topics and messages in the named volume
       KAFKA_LOG_DIRS: /var/lib/kafka/data
     volumes:
       - kafka-data:/var/lib/kafka/data
+
+  # Creates the topics once, then exits. Existing topics are left as they are.
+  kafka-init:
+    image: apache/kafka:4.4.0
+    depends_on:
+      - kafka
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        for topic in payment.commands payment.events reservation.commands reservation.events; do
+          /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 \
+            --create --if-not-exists --topic "$$topic" --partitions 3 --replication-factor 1
+        done
 
   kafka-ui:
     image: ghcr.io/kafbat/kafka-ui:latest
@@ -39,7 +55,8 @@ services:
       KAFKA_CLUSTERS_0_NAME: ticket-sale
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
     depends_on:
-      - kafka
+      kafka-init: # also makes "up --wait" wait until the topics exist
+        condition: service_completed_successfully
 
   postgres:
     image: postgres:16-alpine

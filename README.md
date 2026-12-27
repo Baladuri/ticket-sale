@@ -34,6 +34,8 @@ docker compose down -v        # stop and DELETE all Kafka and Postgres data
 | Kafka | `localhost:9092` | `kafka:29092` |
 | Postgres | `localhost:5434` | `postgres:5432` |
 
+Topics are created by the one-off `kafka-init` job in `docker-compose.yml`, with 3 partitions each: `payment.commands`, `payment.events`, `reservation.commands` and `reservation.events`. Kafka does not create topics by itself, so add new ones there and run `docker compose up -d --wait` again.
+
 Postgres has one database per service, each with a user of the same name. A user cannot connect to the other two databases.
 
 | Database and user | Password variable in `.env` |
