@@ -4,11 +4,17 @@ A learning project for system design: a flash-sale seat ticketing system. It is 
 
 ## Architecture
 
-_TODO_
+| Service | Port | Database | Kafka |
+|---|---|---|---|
+| `reservation` | 5101 | `reservation` | not used yet |
+| `orders` | 5102 | `orders` | produces to `payment.commands` |
+| `payment` | 5103 | `payment` | consumes `payment.commands` (group `payment`) |
+
+Each service is a separate project with no shared code. `ticket-sale.slnx` only builds them together.
 
 ## How to run
 
-Requires Docker. `docker-compose.yml` runs Kafka and Postgres.
+Requires Docker and the .NET 10 SDK. `docker-compose.yml` runs Kafka and Postgres.
 
 First time only, create your `.env` and replace every `change-me`:
 
@@ -50,4 +56,36 @@ Kafka smoke test (uses the container listener):
 docker compose exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --create --if-not-exists --topic smoke-test
 echo hello | docker compose exec -T kafka /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server kafka:29092 --topic smoke-test
 docker compose exec kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server kafka:29092 --topic smoke-test --from-beginning --max-messages 1
+```
+
+### Services
+
+First time only, store each service's connection string in user-secrets (run from the repo root, after creating `.env`):
+
+```sh
+set -a; . ./.env; set +a
+dotnet user-secrets set ConnectionStrings:Db "Host=localhost;Port=5434;Database=reservation;Username=reservation;Password=$RESERVATION_DB_PASSWORD" --project reservation
+dotnet user-secrets set ConnectionStrings:Db "Host=localhost;Port=5434;Database=orders;Username=orders;Password=$ORDERS_DB_PASSWORD" --project orders
+dotnet user-secrets set ConnectionStrings:Db "Host=localhost;Port=5434;Database=payment;Username=payment;Password=$PAYMENT_DB_PASSWORD" --project payment
+```
+
+User-secrets are read only in the `Development` environment. Elsewhere, set the `ConnectionStrings__Db` environment variable.
+
+**VS Code:** install the C# extension (`ms-dotnettools.csharp`), choose **All services** in Run and Debug, then press F5.
+
+**Terminal:** one per service.
+
+```sh
+dotnet run --project reservation
+dotnet run --project orders
+dotnet run --project payment
+```
+
+Check them, then send a test message from Orders. It appears in Payment's log.
+
+```sh
+curl localhost:5101/health
+curl localhost:5102/health
+curl localhost:5103/health
+curl -X POST localhost:5102/debug/ping   # Development only
 ```

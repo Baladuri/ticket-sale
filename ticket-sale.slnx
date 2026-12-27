@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/orders/">
+    <Project Path="orders/Orders.csproj" />
+  </Folder>
+  <Folder Name="/payment/">
+    <Project Path="payment/Payment.csproj" />
+  </Folder>
+  <Folder Name="/reservation/">
+    <Project Path="reservation/Reservation.csproj" />
+  </Folder>
+</Solution>

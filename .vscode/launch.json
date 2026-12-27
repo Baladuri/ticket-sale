@@ -1,0 +1,59 @@
+{
+  "version": "0.2.0",
+  "compounds": [
+    {
+      "name": "All services",
+      "configurations": [
+        "Reservation",
+        "Orders",
+        "Payment"
+      ],
+      "preLaunchTask": "build",
+      "stopAll": true,
+      "presentation": {
+        "order": 1
+      }
+    }
+  ],
+  "configurations": [
+    {
+      "name": "Reservation",
+      "type": "coreclr",
+      "request": "launch",
+      "program": "${workspaceFolder}/reservation/bin/Debug/net10.0/Reservation.dll",
+      "cwd": "${workspaceFolder}/reservation",
+      "env": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      },
+      "presentation": {
+        "order": 2
+      }
+    },
+    {
+      "name": "Orders",
+      "type": "coreclr",
+      "request": "launch",
+      "program": "${workspaceFolder}/orders/bin/Debug/net10.0/Orders.dll",
+      "cwd": "${workspaceFolder}/orders",
+      "env": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      },
+      "presentation": {
+        "order": 3
+      }
+    },
+    {
+      "name": "Payment",
+      "type": "coreclr",
+      "request": "launch",
+      "program": "${workspaceFolder}/payment/bin/Debug/net10.0/Payment.dll",
+      "cwd": "${workspaceFolder}/payment",
+      "env": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      },
+      "presentation": {
+        "order": 4
+      }
+    }
+  ]
+}
