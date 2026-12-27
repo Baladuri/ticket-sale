@@ -5,6 +5,9 @@
   <Folder Name="/payment/">
     <Project Path="payment/Payment.csproj" />
   </Folder>
+  <Folder Name="/reservation.tests/">
+    <Project Path="reservation.tests/Reservation.Tests.csproj" />
+  </Folder>
   <Folder Name="/reservation/">
     <Project Path="reservation/Reservation.csproj" />
   </Folder>
