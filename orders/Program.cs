@@ -11,15 +11,20 @@ var connectionString = builder.Configuration.GetConnectionString("Db")
 var bootstrapServers = builder.Configuration["Kafka:BootstrapServers"]
     ?? throw new InvalidOperationException("Kafka:BootstrapServers is not set.");
 
-builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
+// Capped so that all services together stay below Postgres's default of 100 connections.
+var database = new NpgsqlConnectionStringBuilder(connectionString) { MaxPoolSize = 20 };
+builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(database.ConnectionString));
 builder.Services.AddSingleton<IAdminClient>(_ =>
     new AdminClientBuilder(new AdminClientConfig { BootstrapServers = bootstrapServers }).Build());
-builder.Services.AddSingleton<IProducer<Null, string>>(_ =>
-    new ProducerBuilder<Null, string>(new ProducerConfig
+builder.Services.AddSingleton<IProducer<string, string>>(_ =>
+    new ProducerBuilder<string, string>(new ProducerConfig
     {
         BootstrapServers = bootstrapServers,
-        MessageTimeoutMs = 5000 // fail the request quickly if Kafka is down
+        EnableIdempotence = true, // the client's own retries neither duplicate nor reorder messages
+        LingerMs = 0, // the outbox sends one message at a time, so waiting to fill a batch only adds delay
+        MessageTimeoutMs = 5000 // give up quickly if Kafka is down; the outbox tries again
     }).Build());
+builder.Services.AddHostedService<OutboxPublisher>();
 
 builder.Services.AddHealthChecks()
     .AddCheck<DatabaseHealthCheck>("database")
@@ -36,15 +41,24 @@ app.MapHealthChecks("/health", new HealthCheckOptions
     })
 });
 
+app.MapOrderEndpoints();
+
 if (app.Environment.IsDevelopment())
 {
-    app.MapPost("/debug/ping", async (IProducer<Null, string> producer, CancellationToken ct) =>
+    // Creates the tables. Safe to run again.
+    var schema = await File.ReadAllTextAsync(Path.Combine(app.Environment.ContentRootPath, "db", "schema.sql"));
+    await using (var command = app.Services.GetRequiredService<NpgsqlDataSource>().CreateCommand(schema))
+    {
+        await command.ExecuteNonQueryAsync();
+    }
+
+    app.MapPost("/debug/ping", async (IProducer<string, string> producer, CancellationToken ct) =>
     {
         var id = Guid.NewGuid();
         var value = JsonSerializer.Serialize(new { type = "Ping", id, sentAt = DateTimeOffset.UtcNow });
 
         var result = await producer.ProduceAsync(
-            "payment.commands", new Message<Null, string> { Value = value }, ct);
+            "payment.commands", new Message<string, string> { Key = id.ToString(), Value = value }, ct);
 
         return Results.Ok(new { id, partition = result.Partition.Value, offset = result.Offset.Value });
     });

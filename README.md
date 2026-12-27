@@ -104,11 +104,23 @@ In Development the service creates the `seats` table at startup and seeds event 
 
 A hold lasts 5 minutes.
 
+### Orders
+
+In Development the service creates the `orders` and `outbox` tables at startup (`orders/db/`).
+
+| Request | Result |
+|---|---|
+| `POST /orders` with `{"holdId":"...","eventId":1,"seatIds":["A1","A2"],"paymentMethod":"succeeds"}` | `202` with `orderId`, `status` and `amountCents` (50 EUR per seat); `200` with the first order if the hold was already ordered; `400` if something is missing |
+| `GET /orders/{orderId}` | the order, or `404` |
+
+The order and its `ChargePayment` message are saved in one transaction. A background loop then sends the message to `payment.commands`, and tries again if Kafka is down.
+
 ### Tests
 
-Needs Postgres (`docker compose up -d --wait`) and the reservation user-secrets. The tests start the service in-process.
+Needs Postgres and Kafka (`docker compose up -d --wait`) and the user-secrets. The tests start the services in-process. Stop your own running services before `checkout.tests`, because they would handle its messages. It leaves its orders in the development database.
 
 ```sh
 dotnet test --project reservation.tests
+dotnet test --project checkout.tests
 ```
 

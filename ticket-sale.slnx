@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/checkout.tests/">
+    <Project Path="checkout.tests/Checkout.Tests.csproj" />
+  </Folder>
   <Folder Name="/orders/">
     <Project Path="orders/Orders.csproj" />
   </Folder>
