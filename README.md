@@ -89,3 +89,24 @@ curl localhost:5102/health
 curl localhost:5103/health
 curl -X POST localhost:5102/debug/ping   # Development only
 ```
+
+### Seats and holds (reservation)
+
+In Development the service creates the `seats` table at startup and seeds event 1 with seats `A1` to `J10` (`reservation/db/`).
+
+| Request | Result |
+|---|---|
+| `GET /events/1/seats` | each seat as `available` or `held` |
+| `POST /events/1/holds` with `{"seatIds":["A1","A2"]}` | `201` with `holdId` and `expiresAt`, `409` if not all are available, `400` for an empty list or duplicates |
+| `DELETE /holds/{holdId}` | `204`, or `404` if there is no live hold with that id |
+
+A hold lasts 5 minutes.
+
+### Tests
+
+Needs Postgres (`docker compose up -d --wait`) and the reservation user-secrets. The tests start the service in-process.
+
+```sh
+dotnet test --project reservation.tests
+```
+
