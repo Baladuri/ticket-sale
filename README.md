@@ -100,7 +100,7 @@ In Development the service creates the `seats` table at startup and seeds event 
 | `POST /events/1/holds` with `{"seatIds":["A1","A2"]}` | `201` with `holdId` and `expiresAt`, `409` if not all are available, `400` for an empty list or duplicates |
 | `DELETE /holds/{holdId}` | `204`, or `404` if there is no live hold with that id |
 
-A hold lasts 5 minutes. The hold and release methods in `reservation/SeatHolds.cs` are still stubs.
+A hold lasts 5 minutes.
 
 ### Tests
 

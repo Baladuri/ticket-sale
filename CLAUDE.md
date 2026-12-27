@@ -9,4 +9,4 @@ Rules
 - Tests before features. Each week ends with a passing test.
 - No secrets in git. Use environment variables or user-secrets.
 - Keep it simple. No extra libraries unless asked. No MassTransit, MediatR or AutoMapper (licensing).
-- I am learning: for core logic (hold query, outbox, saga), explain first and let me write it. Review my code instead of writing it, unless I ask.
+- Claude writes all the code, including core logic (hold query, outbox, saga).
